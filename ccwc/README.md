@@ -18,13 +18,13 @@ This project is a Python-based recreation of the Unix `wc` (word count) command-
 1. **Clone the repository**
 
 ```bash
-git clone https://github.com/Kirat-D/Coding-Challenges.git
+git clone https://github.com/Kirat-D/coding-challenges.git
 ```
 
 2. **Navigate to the project directory**
 
 ```bash
-cd "Coding Challenges/ccwc"
+cd "coding-challenges/ccwc"
 ```
 
 3. **Run the program**
