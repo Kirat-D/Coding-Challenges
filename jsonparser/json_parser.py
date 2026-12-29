@@ -9,9 +9,9 @@ class Parser:
 
         file_tokens = self.lexer(self.file_content)
 
-        self.check_files(file_tokens)
+        self.check_json(file_tokens)
 
-    # Get the file name
+    # Retrieve the JSON file name
     def get_name(self, argument):
         # If no argument is provided, prompt the user for a file name
         if argument == "":
@@ -21,7 +21,7 @@ class Parser:
 
         return file_name
 
-    # Open the file and read its contents
+    # Read the JSON file
     def open_file(self, file_name):
         try:
             with open(file_name, "r", encoding="utf-8") as f:
@@ -38,7 +38,7 @@ class Parser:
 
         return file_content
 
-    # Check if the string is valid and return the remaining content after the string
+    # Validate a JSON string and return the remaining content
     def trim_string(self, content):
         try:
             while True:
@@ -56,6 +56,7 @@ class Parser:
                         "r",
                         "t",
                     ):
+                        # Save escape character as e for the next iteration
                         content = "e" + content[1:]
                         continue
                     elif content[0] == "u":
@@ -74,6 +75,7 @@ class Parser:
                                 )
                                 sys.exit(1)
 
+                        # Leave final hexadecimal digit for the next iteration
                         content = content[4:]
 
                     else:
@@ -102,9 +104,9 @@ class Parser:
             )
             sys.exit(1)
 
-    # Check if the number is valid and return the remaining content after the number
+    # Validate a JSON number and return the remaining content
     def trim_num(self, content):
-        # Remove Negative sign
+        # Remove the optional negative sign
         if content[0] == "-":
             content = content[1:]
 
@@ -129,7 +131,7 @@ class Parser:
             while content and content[0] in "0123456789":
                 content = content[1:]
 
-        # Decimal
+        # Validate the fractional component
         if content and content[0] == ".":
             content = content[1:]
 
@@ -149,7 +151,7 @@ class Parser:
                 )
                 sys.exit(1)
 
-        # Exponent
+        # Validate the exponent component
         if content and content[0].upper() == "E":
             content = content[1:]
             if content and content[0] in "+-":
@@ -167,13 +169,14 @@ class Parser:
 
         return content
 
+    # Remove leading whitespace characters from the content
     def trim_whitespace(self, content):
         while content and content[0] in (" ", "\n", "\r", "\t"):
             content = content[1:]
 
         return content
 
-    # Lexical analysis: Break the file content into its structure (tokens)
+    # Tokenize the JSON file contents
     def lexer(self, content):
         file_tokens = []
 
@@ -223,13 +226,13 @@ class Parser:
                 elif token in ("{", "["):
                     delimiters.append(token)
                 elif token in ("}", "]"):
-                    previous_delimiter = delimiters.pop()
+                    opening_delimiter = delimiters.pop()
 
-                    if (previous_delimiter == "{" and token != "}") or (
-                        previous_delimiter == "[" and token != "]"
+                    if (opening_delimiter == "{" and token != "}") or (
+                        opening_delimiter == "[" and token != "]"
                     ):
                         print(
-                            f"JSON Parser: {self.file_name}: Unexpected closing delimiter '{token}', expected '{"}" if previous_delimiter == "{" else "]"}'",
+                            f"JSON Parser: {self.file_name}: Unexpected closing delimiter '{token}', expected '{"}" if opening_delimiter == "{" else "]"}'",
                             file=sys.stderr,
                         )
                         sys.exit(1)
@@ -257,9 +260,12 @@ class Parser:
 
         return True
 
+    # Validate object's syntax
     def check_objects(self, tokens):
+        # Track the parsed tokens to validate structure ("|" represents the start of an object)
         parsed_tokens = ["|"]
         tokens = tokens[1:]
+        # Define the valid values (string, number, object, array, true, false, null)
         values = ("string", "number", "{", "[", "true", "false", "null")
 
         while tokens:
@@ -349,14 +355,17 @@ class Parser:
 
         return tokens
 
+    # Validate array's syntax
     def check_arr(self, tokens):
-        previous_tokens = ["|"]
+        # Track the parsed tokens to validate structure ("|" represents the start of an array)
+        parsed_tokens = ["|"]
         tokens = tokens[1:]
+        # Define the valid values (string, number, object, array, true, false, null)
         values = ("string", "number", "{", "[", "true", "false", "null")
 
         while tokens:
             if tokens[0] in values:
-                if previous_tokens[-1] not in ("|", "[", ","):
+                if parsed_tokens[-1] not in ("|", "[", ","):
                     print(
                         f"JSON Parser: {self.file_name}: Unexpected value '{tokens[0]}' in array",
                         file=sys.stderr,
@@ -364,26 +373,26 @@ class Parser:
                     sys.exit(1)
                 elif tokens[0] == "{":
                     tokens = self.check_objects(tokens)
-                    previous_tokens.append("{")
+                    parsed_tokens.append("{")
                 elif tokens[0] == "[":
                     tokens = self.check_arr(tokens)
-                    previous_tokens.append("[")
+                    parsed_tokens.append("[")
                 else:
-                    previous_tokens.append(tokens[0])
+                    parsed_tokens.append(tokens[0])
                     tokens = tokens[1:]
 
             elif tokens[0] == ",":
-                if previous_tokens[-1] not in values or previous_tokens[-1] == "|":
+                if parsed_tokens[-1] not in values or parsed_tokens[-1] == "|":
                     print(
                         f"JSON Parser: {self.file_name}: Unexpected ',' in array",
                         file=sys.stderr,
                     )
                     sys.exit(1)
 
-                previous_tokens.append(",")
+                parsed_tokens.append(",")
                 tokens = tokens[1:]
             elif tokens[0] == "]":
-                if previous_tokens[-1] == ",":
+                if parsed_tokens[-1] == ",":
                     print(
                         f"JSON Parser: {self.file_name}: Unexpected ',' before ']' in array",
                         file=sys.stderr,
@@ -408,7 +417,8 @@ class Parser:
 
         return tokens
 
-    def check_files(self, tokens):
+    # Validate the JSON document's syntax
+    def check_json(self, tokens):
         if not tokens:
             print(
                 f"JSON Parser: {self.file_name}: JSON file is empty",
