@@ -125,7 +125,7 @@ class Parser:
             if content and content[0] in "+-":
                 content = content[1:]
 
-            if not content:
+            if not (content and content[0].isdigit()):
                 print(
                     f"JSON Parser: {self.file_name}: Expected digit in exponent",
                     file=sys.stderr,
@@ -134,6 +134,12 @@ class Parser:
 
             while content and content[0].isdigit():
                 content = content[1:]
+
+        return content
+
+    def trim_whitespace(self, content):
+        while content and content[0] in (" ", "\n", "\r", "\t"):
+            content = content[1:]
 
         return content
 
@@ -160,8 +166,14 @@ class Parser:
             elif content.startswith("null"):
                 content = content[4:]
                 file_tokens.append("null")
+            elif content[0] in (" ", "\n", "\r", "\t"):
+                content = self.trim_whitespace(content)
             else:
-                content = content[1:]
+                print(
+                    f"JSON Parser: {self.file_name}: Unexpected character '{content[0]}'",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
 
         return file_tokens
 
@@ -326,7 +338,7 @@ class Parser:
                     tokens = tokens[1:]
 
             elif tokens[0] == ",":
-                if previous_tokens[-1] not in values:
+                if previous_tokens[-1] not in values or previous_tokens[-1] == "[":
                     print(
                         f"JSON Parser: {self.file_name}: Unexpected ',' in array",
                         file=sys.stderr,
