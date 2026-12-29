@@ -1,6 +1,6 @@
 import sys
 
-from json_parser import Parser
+from jsonparser.json_parser import Parser
 
 
 def tests():
@@ -77,17 +77,17 @@ def tests():
 
                 if not should_pass:
                     print(
-                        f"JSON Parser Test: {file_path}: should have failed but passed."
+                        f"JSON Parser Test: {file_path}: should have failed but passed"
                     )
                     return False
             except SystemExit:
                 if should_pass:
                     print(
-                        f"JSON Parser Test: {file_path}: should have passed but failed."
+                        f"JSON Parser Test: {file_path}: should have passed but failed"
                     )
                     return False
 
-            print(f"JSON Parser Test: {file_path}: passed.")
+            print(f"JSON Parser Test: {file_path}: passed")
 
     return True
 
@@ -95,7 +95,7 @@ def tests():
 if __name__ == "__main__":
 
     if tests():
-        print("All tests passed.")
+        print("All tests passed!")
 
     else:
         sys.exit(1)

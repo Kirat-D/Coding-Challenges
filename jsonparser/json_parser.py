@@ -39,17 +39,20 @@ class Parser:
                 previous_char = content[0]
                 content = content[1:]
 
-                if previous_char == "\\" and content[0] not in (
-                    '"',
-                    "\\",
-                    "/",
-                    "b",
-                    "f",
-                    "n",
-                    "r",
-                    "t",
-                ):
-                    if content[0] == "u":
+                if previous_char == "\\":
+                    if content[0] in (
+                        '"',
+                        "\\",
+                        "/",
+                        "b",
+                        "f",
+                        "n",
+                        "r",
+                        "t",
+                    ):
+                        content = "e" + content[1:]
+                        continue
+                    elif content[0] == "u":
                         if len(content) < 5:
                             print(
                                 f"JSON Parser: {self.file_name}: Fewer than 4 hexadecimal digits in unicode escape sequence ({content})",
@@ -65,7 +68,7 @@ class Parser:
                                 )
                                 sys.exit(1)
 
-                        content = content[6:]
+                        content = content[4:]
 
                     else:
                         print(
@@ -86,7 +89,7 @@ class Parser:
 
             return content
 
-        except IndexError, ValueError:
+        except (IndexError, ValueError):
             print(
                 f"JSON Parser: {self.file_name}: Unterminated string",
                 file=sys.stderr,
@@ -100,7 +103,7 @@ class Parser:
             content = content[1:]
 
         # Integer
-        if not content or not content[0].isdigit():
+        if not content or content[0] not in "0123456789":
             print(
                 f"JSON Parser: {self.file_name}: Invalid number, expected digit but got '{content[0]}'",
                 file=sys.stderr,
@@ -110,14 +113,28 @@ class Parser:
             content = content[1:]
         elif content[0] in "123456789":
             content = content[1:]
-            while content and content[0].isdigit():
+            while content and content[0] in "0123456789":
                 content = content[1:]
 
         # Decimal
         if content and content[0] == ".":
             content = content[1:]
-            while content and content[0].isdigit():
-                content = content[1:]
+
+            if not content:
+                print(
+                    f"JSON Parser: {self.file_name}: Expected digit after decimal point but got end of input",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
+            elif content[0] in "0123456789":
+                while content and content[0] in "0123456789":
+                    content = content[1:]
+            else:
+                print(
+                    f"JSON Parser: {self.file_name}: Expected digit after decimal point but got '{content[0]}'",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
 
         # Exponent
         if content and content[0].upper() == "E":
@@ -125,14 +142,14 @@ class Parser:
             if content and content[0] in "+-":
                 content = content[1:]
 
-            if not (content and content[0].isdigit()):
+            if not (content and content[0] in "0123456789"):
                 print(
                     f"JSON Parser: {self.file_name}: Expected digit in exponent",
                     file=sys.stderr,
                 )
                 sys.exit(1)
 
-            while content and content[0].isdigit():
+            while content and content[0] in "0123456789":
                 content = content[1:]
 
         return content
@@ -154,7 +171,7 @@ class Parser:
             elif content.startswith('"'):
                 content = self.trim_string(content)
                 file_tokens.append("string")
-            elif content[0] == "-" or content[0].isdigit():
+            elif content[0] == "-" or content[0] in "0123456789":
                 content = self.trim_num(content)
                 file_tokens.append("number")
             elif content.startswith("true"):
@@ -192,20 +209,13 @@ class Parser:
                 elif token in ("{", "["):
                     brackets.append(token)
                 elif token in ("}", "]"):
-                    if not brackets:
-                        print(
-                            f"JSON Parser: {self.file_name}: Unexpected closing delimiter '{token}'",
-                            file=sys.stderr,
-                        )
-                        sys.exit(1)
-
                     last_bracket = brackets.pop()
 
                     if (last_bracket == "{" and token != "}") or (
                         last_bracket == "[" and token != "]"
                     ):
                         print(
-                            f"JSON Parser: {self.file_name}: Unexpected closing delimiter '{token}', expected '{last_bracket}'",
+                            f"JSON Parser: {self.file_name}: Unexpected closing delimiter '{token}', expected '{"}" if last_bracket == "{" else "]"}'",
                             file=sys.stderr,
                         )
                         sys.exit(1)
@@ -227,19 +237,19 @@ class Parser:
         return True
 
     def check_objects(self, tokens):
-        previous_tokens = [tokens[0]]
+        previous_tokens = ["|"]
         tokens = tokens[1:]
         value = ("string", "number", "{", "[", "true", "false", "null")
 
         while tokens:
             if tokens[0] in value:
-                if previous_tokens[-1] not in ("{", ":", ","):
+                if previous_tokens[-1] not in ("|", "{", ":", ","):
                     print(
                         f"JSON Parser: {self.file_name}: Unexpected '{tokens[0]}' in object",
                         file=sys.stderr,
                     )
                     sys.exit(1)
-                elif tokens[0] != "string" and previous_tokens[-1] in ("{", ","):
+                elif tokens[0] != "string" and previous_tokens[-1] in ("|", "{", ","):
                     print(
                         f"JSON Parser: {self.file_name}: Expected string for key in object but got '{tokens[0]}'",
                         file=sys.stderr,
@@ -315,13 +325,13 @@ class Parser:
         return tokens
 
     def check_arr(self, tokens):
-        previous_tokens = [tokens[0]]
+        previous_tokens = ["|"]
         tokens = tokens[1:]
         values = ("string", "number", "{", "[", "true", "false", "null")
 
         while tokens:
             if tokens[0] in values:
-                if previous_tokens[-1] not in ("[", ","):
+                if previous_tokens[-1] not in ("|", "[", ","):
                     print(
                         f"JSON Parser: {self.file_name}: Unexpected value '{tokens[0]}' in array",
                         file=sys.stderr,
@@ -338,7 +348,7 @@ class Parser:
                     tokens = tokens[1:]
 
             elif tokens[0] == ",":
-                if previous_tokens[-1] not in values or previous_tokens[-1] == "[":
+                if previous_tokens[-1] not in values or previous_tokens[-1] == "|":
                     print(
                         f"JSON Parser: {self.file_name}: Unexpected ',' in array",
                         file=sys.stderr,
