@@ -258,19 +258,19 @@ class Parser:
         return True
 
     def check_objects(self, tokens):
-        previous_tokens = ["|"]
+        parsed_tokens = ["|"]
         tokens = tokens[1:]
-        value = ("string", "number", "{", "[", "true", "false", "null")
+        values = ("string", "number", "{", "[", "true", "false", "null")
 
         while tokens:
-            if tokens[0] in value:
-                if previous_tokens[-1] not in ("|", "{", ":", ","):
+            if tokens[0] in values:
+                if parsed_tokens[-1] not in ("|", "{", ":", ","):
                     print(
                         f"JSON Parser: {self.file_name}: Unexpected '{tokens[0]}' in object",
                         file=sys.stderr,
                     )
                     sys.exit(1)
-                elif tokens[0] != "string" and previous_tokens[-1] in ("|", "{", ","):
+                elif tokens[0] != "string" or parsed_tokens[-1] not in ("|", "{", ","):
                     print(
                         f"JSON Parser: {self.file_name}: Expected string for key in object but got '{tokens[0]}'",
                         file=sys.stderr,
@@ -278,29 +278,33 @@ class Parser:
                     sys.exit(1)
                 elif tokens[0] == "{":
                     tokens = self.check_objects(tokens)
-                    previous_tokens.append("{")
+                    parsed_tokens.append("{")
                 elif tokens[0] == "[":
                     tokens = self.check_arr(tokens)
-                    previous_tokens.append("[")
+                    parsed_tokens.append("[")
                 else:
-                    previous_tokens.append(tokens[0])
+                    parsed_tokens.append(tokens[0])
                     tokens = tokens[1:]
 
             elif tokens[0] == ":":
-                if previous_tokens[-1] != "string":
+                if parsed_tokens[-1] != "string" and parsed_tokens[-2] not in (
+                    "|",
+                    "{",
+                    ",",
+                ):
                     print(
                         f"JSON Parser: {self.file_name}: Unexpected ':' in object",
                         file=sys.stderr,
                     )
                     sys.exit(1)
 
-                previous_tokens.append(":")
+                parsed_tokens.append(":")
                 tokens = tokens[1:]
             elif tokens[0] == ",":
                 if (
-                    len(previous_tokens) < 4
-                    or previous_tokens[-1] not in value
-                    or previous_tokens[-2] != ":"
+                    len(parsed_tokens) < 4
+                    or parsed_tokens[-1] not in values
+                    or parsed_tokens[-2] != ":"
                 ):
                     print(
                         f"JSON Parser: {self.file_name}: Unexpected ',' in object",
@@ -308,17 +312,17 @@ class Parser:
                     )
                     sys.exit(1)
 
-                previous_tokens.append(",")
+                parsed_tokens.append(",")
                 tokens = tokens[1:]
             elif tokens[0] == "}":
-                if previous_tokens[-1] in (",", ":"):
+                if parsed_tokens[-1] in (",", ":"):
                     print(
-                        f"JSON Parser: {self.file_name}: Unexpected '{previous_tokens[-1]}' before '}}' in object",
+                        f"JSON Parser: {self.file_name}: Unexpected '{parsed_tokens[-1]}' before '}}' in object",
                         file=sys.stderr,
                     )
                     sys.exit(1)
-                elif len(previous_tokens) > 1 and (
-                    previous_tokens[-1] not in value or previous_tokens[-2] != ":"
+                elif len(parsed_tokens) > 1 and (
+                    parsed_tokens[-1] not in values or parsed_tokens[-2] != ":"
                 ):
                     print(
                         f"JSON Parser: {self.file_name}: Unexpected '}}' in object",
