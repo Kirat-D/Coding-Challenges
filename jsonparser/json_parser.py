@@ -108,8 +108,15 @@ class Parser:
         if content[0] == "-":
             content = content[1:]
 
-        # Integer
-        if not content or content[0] not in "0123456789":
+            if not content:
+                print(
+                    f"JSON Parser: {self.file_name}: Invalid negative number, expected digit but got end of input",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
+
+        # Validate the integer component
+        if content[0] not in "0123456789":
             print(
                 f"JSON Parser: {self.file_name}: Invalid number, expected digit but got '{content[0]}'",
                 file=sys.stderr,
