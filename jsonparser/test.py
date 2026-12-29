@@ -1,6 +1,6 @@
 import sys
 
-from jsonparser.json_parser import Parser
+from json_parser import Parser
 
 
 def tests():
@@ -58,11 +58,11 @@ def tests():
             ("./jsonparser/tests/step5/fail29.json", False),
             ("./jsonparser/tests/step5/fail30.json", False),
             ("./jsonparser/tests/step5/fail31.json", False),
-            ("./jsonparser/tests/step5/fail32.json", False),
             ("./jsonparser/tests/step5/pass1.json", True),
             ("./jsonparser/tests/step5/pass2.json", True),
             ("./jsonparser/tests/step5/pass3.json", True),
             ("./jsonparser/tests/step5/pass4.json", True),
+            ("./jsonparser/tests/step5/pass5.json", True),
         ],
     }
 
