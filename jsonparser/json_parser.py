@@ -24,10 +24,16 @@ class Parser:
     # Open the file and read its contents
     def open_file(self, file_name):
         try:
-            with open(file_name, "r") as f:
+            with open(file_name, "r", encoding="utf-8") as f:
                 file_content = f.read()
         except OSError as e:
             print(f"JSON Parser: {e.filename}: {e.strerror}", file=sys.stderr)
+            sys.exit(1)
+        except UnicodeDecodeError:
+            print(
+                f"JSON Parser: {file_name}: File is not valid UTF-8 encoded text",
+                file=sys.stderr,
+            )
             sys.exit(1)
 
         return file_content
