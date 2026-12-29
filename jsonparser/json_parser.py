@@ -293,7 +293,7 @@ class Parser:
                     tokens = tokens[1:]
 
             elif tokens[0] == ":":
-                if parsed_tokens[-1] != "string" and parsed_tokens[-2] not in (
+                if parsed_tokens[-1] != "string" or parsed_tokens[-2] not in (
                     "|",
                     "{",
                     ",",
