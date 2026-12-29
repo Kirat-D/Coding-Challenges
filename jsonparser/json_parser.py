@@ -194,42 +194,50 @@ class Parser:
 
         return file_tokens
 
-    def check_brackets(self, tokens):
-        if tokens and tokens[0] in ("{", "["):
-            brackets = [tokens[0]]
+    # Validate the JSON document's delimiters
+    def check_delimiters(self, tokens):
+        if tokens[0] in ("{", "["):
+            delimiters = [tokens[0]]
             tokens = tokens[1:]
 
             for token in tokens:
-                if len(brackets) == 0:
+                if len(delimiters) == 0:
                     print(
                         f"JSON Parser: {self.file_name}: Unexpected end of input",
                         file=sys.stderr,
                     )
                     sys.exit(1)
                 elif token in ("{", "["):
-                    brackets.append(token)
+                    delimiters.append(token)
                 elif token in ("}", "]"):
-                    last_bracket = brackets.pop()
+                    previous_delimiter = delimiters.pop()
 
-                    if (last_bracket == "{" and token != "}") or (
-                        last_bracket == "[" and token != "]"
+                    if (previous_delimiter == "{" and token != "}") or (
+                        previous_delimiter == "[" and token != "]"
                     ):
                         print(
-                            f"JSON Parser: {self.file_name}: Unexpected closing delimiter '{token}', expected '{"}" if last_bracket == "{" else "]"}'",
+                            f"JSON Parser: {self.file_name}: Unexpected closing delimiter '{token}', expected '{"}" if previous_delimiter == "{" else "]"}'",
                             file=sys.stderr,
                         )
                         sys.exit(1)
 
-            if len(brackets) > 0:
+            if len(delimiters) > 0:
                 print(
-                    f"JSON Parser: {self.file_name}: Expecting '{brackets[-1]}' to close",
+                    f"JSON Parser: {self.file_name}: Expecting '{delimiters[-1]}' to close",
                     file=sys.stderr,
                 )
                 sys.exit(1)
 
-        else:
+        elif tokens[0] in ("}", "]"):
             print(
-                f"JSON Parser: {self.file_name}: JSON must start with '{{' or '['",
+                f"JSON Parser: {self.file_name}: Unexpected closing delimiter '{tokens[0]}'",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+
+        elif len(tokens) > 1:
+            print(
+                f"JSON Parser: {self.file_name}: JSON can only contain one root element, but got '{len(tokens)}' elements",
                 file=sys.stderr,
             )
             sys.exit(1)
@@ -384,11 +392,18 @@ class Parser:
         return tokens
 
     def check_files(self, tokens):
-        self.check_brackets(tokens)
+        if not tokens:
+            print(
+                f"JSON Parser: {self.file_name}: JSON file is empty",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+
+        self.check_delimiters(tokens)
 
         if tokens[0] == "{":
             self.check_objects(tokens)
-        else:
+        elif tokens[0] == "[":
             self.check_arr(tokens)
 
         print(f"JSON Parser: {self.file_name}: File is valid JSON.")
