@@ -228,11 +228,16 @@ class Parser:
                 elif token in ("}", "]"):
                     opening_delimiter = delimiters.pop()
 
-                    if (opening_delimiter == "{" and token != "}") or (
-                        opening_delimiter == "[" and token != "]"
-                    ):
+                    if opening_delimiter == "{" and token != "}":
                         print(
-                            f"JSON Parser: {self.file_name}: Unexpected closing delimiter '{token}', expected '{"}" if opening_delimiter == "{" else "]"}'",
+                            f"JSON Parser: {self.file_name}: Unexpected closing delimiter '{token}', expected '}}'",
+                            file=sys.stderr,
+                        )
+                        sys.exit(1)
+
+                    elif opening_delimiter == "[" and token != "]":
+                        print(
+                            f"JSON Parser: {self.file_name}: Unexpected closing delimiter '{token}', expected ']'",
                             file=sys.stderr,
                         )
                         sys.exit(1)
