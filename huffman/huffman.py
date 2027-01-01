@@ -27,10 +27,9 @@ class Huffman:
             else:
                 frequency[byte] = 1
 
-        sorted_frequency = {}
-
-        for byte in sorted(frequency, key=frequency.get, reverse=True):
-            sorted_frequency[byte] = frequency[byte]
+        sorted_frequency = dict(
+            sorted(frequency.items(), key=lambda key_value: key_value[1], reverse=True)
+        )
 
         return sorted_frequency
 
