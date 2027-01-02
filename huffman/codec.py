@@ -17,7 +17,11 @@ class Huffman:
             with open(file_name, "rb") as f:
                 file_content = f.read()
         except OSError as e:
-            print(f"JSON Parser: {e.filename}: {e.strerror}", file=sys.stderr)
+            print(f"Huffman: {e.filename}: {e.strerror}", file=sys.stderr)
+            sys.exit(1)
+
+        if not file_content:
+            print(f"Huffman: {file_name}: File is empty", file=sys.stderr)
             sys.exit(1)
 
         return file_content
