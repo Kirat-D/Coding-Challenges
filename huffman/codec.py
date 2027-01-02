@@ -7,6 +7,7 @@ class Huffman:
         self.content = self.read_file(arg)
         self.frequencies = self.calculate_frequencies(self.content)
         self.tree = self.build_tree(self.frequencies)
+        self.encoding = self.convert_tree(self.tree)
 
     # Read the file
     def read_file(self, file_name):
@@ -37,7 +38,7 @@ class Huffman:
         for byte, frequency in frequencies.items():
             tree.append((frequency, byte))
 
-        while len(tree) > 1:
+        for each in range(len(tree) - 1):
             left = min(tree, key=lambda frequency: frequency[0])
             tree.remove(left)
 
@@ -46,7 +47,35 @@ class Huffman:
 
             tree.append((left[0] + right[0], left, right))
 
-        return tree
+        return tree[0]
+
+    def convert_branch(self, branch):
+        if len(branch) == 3:
+            left = self.convert_branch(branch[1])
+            right = self.convert_branch(branch[2])
+
+            if isinstance(left, dict):
+                for char in left:
+                    left[char].insert(0, 0)
+            elif isinstance(left, int):
+                left = {left: [0]}
+
+            if isinstance(right, dict):
+                for char in right:
+                    right[char].insert(0, 1)
+            elif isinstance(right, int):
+                right = {right: [1]}
+
+            return {**left, **right}
+
+        else:
+            return branch[1]
+
+    def convert_tree(self, tree):
+        if len(tree) == 3:
+            return self.convert_branch(tree)
+        else:
+            return {tree[1]: [0]}
 
 
 if __name__ == "__main__":
@@ -61,5 +90,3 @@ if __name__ == "__main__":
         sys.exit(1)
     else:
         huffman_file = Huffman(sys.argv[1])
-
-    print(huffman_file.tree)
