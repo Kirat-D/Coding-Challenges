@@ -1,3 +1,4 @@
+import pickle
 import sys
 
 
@@ -8,6 +9,7 @@ class Huffman:
         self.frequencies = self.calculate_frequencies(self.content)
         self.tree = self.build_tree(self.frequencies)
         self.encoding = self.convert_tree(self.tree)
+        self.encode_content(self.content, self.encoding, self.name, self.tree)
 
     # Read the file
     def read_file(self, file_name):
@@ -56,15 +58,15 @@ class Huffman:
 
             if isinstance(left, dict):
                 for char in left:
-                    left[char].insert(0, 0)
+                    left[char] += "0"
             elif isinstance(left, int):
-                left = {left: [0]}
+                left = {left: "0"}
 
             if isinstance(right, dict):
                 for char in right:
-                    right[char].insert(0, 1)
+                    right[char] += "1"
             elif isinstance(right, int):
-                right = {right: [1]}
+                right = {right: "1"}
 
             return {**left, **right}
 
@@ -73,9 +75,24 @@ class Huffman:
 
     def convert_tree(self, tree):
         if len(tree) == 3:
-            return self.convert_branch(tree)
+            array_tree = self.convert_branch(tree)
+            for char in array_tree:
+                array_tree[char] = array_tree[char][::-1]
+
+            return array_tree
         else:
-            return {tree[1]: [0]}
+            return {tree[1]: "0"}
+
+    def encode_content(self, content, encoding, file_name, tree):
+        bits = "".join(encoding[char] for char in content)
+        padding = -len(bits) % 8
+        encoded_content = bytes([padding]) + int(bits + "0" * padding, 2).to_bytes(
+            (len(bits) + padding) // 8, byteorder="big"
+        )
+
+        with open(f"{file_name}.bin", "wb") as f:
+            pickle.dump(tree, f)
+            f.write(bytes(encoded_content))
 
 
 if __name__ == "__main__":
