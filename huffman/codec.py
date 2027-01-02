@@ -110,4 +110,4 @@ if __name__ == "__main__":
         )
         sys.exit(1)
     else:
-        huffman_file = Huffman(sys.argv[1])
+        huffman_file = Huffman(sys.argv[1:])
